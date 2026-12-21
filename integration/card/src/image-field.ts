@@ -1,29 +1,9 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { Hass, ImageAsset } from "./types";
+import { openGif, type GifFrameSource } from "./gif-decoder";
 
 type EncodedImage = ImageAsset & { data: string };
-
-type BrowserImageDecoder = {
-  tracks: {
-    ready: Promise<void>;
-    selectedTrack?: { frameCount: number };
-  };
-  decode(options: { frameIndex: number; completeFramesOnly: boolean }): Promise<{
-    image: CanvasImageSource & {
-      displayWidth: number;
-      displayHeight: number;
-      duration?: number | null;
-      close(): void;
-    };
-  }>;
-  close(): void;
-};
-
-type BrowserImageDecoderConstructor = new (options: {
-  data: ArrayBuffer;
-  type: string;
-}) => BrowserImageDecoder;
 
 const animatedImageMagic = [77, 68, 65, 50];
 const animatedHeaderBytes = 16;
@@ -218,114 +198,91 @@ const isGif = async (file: File) => {
 };
 
 const encodeGifAtScale = async (
-  data: ArrayBuffer,
+  decoder: GifFrameSource,
   maximumWidth: number,
   maximumHeight: number,
   scaleLimit: number,
 ) => {
-  const ImageDecoder = (
-    globalThis as typeof globalThis & {
-      ImageDecoder?: BrowserImageDecoderConstructor;
-    }
-  ).ImageDecoder;
-  if (!ImageDecoder)
-    throw new Error(
-      "Animated GIF upload requires a browser with ImageDecoder support",
+  const stride = Math.max(
+    1,
+    Math.ceil(decoder.frameCount / maximumAnimatedFrames),
+  );
+  const scale = Math.min(
+    1,
+    maximumWidth / decoder.width,
+    maximumHeight / decoder.height,
+    scaleLimit,
+  );
+  const width = Math.max(1, Math.round(decoder.width * scale));
+  const height = Math.max(1, Math.round(decoder.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { alpha: false });
+  if (!context) throw new Error("This browser cannot optimize images");
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  const frames: {
+    durationMs: number;
+    bytes: Uint8Array;
+    dirty: { x: number; y: number; width: number; height: number };
+  }[] = [];
+  let firstFrame: Uint8Array | undefined;
+  let firstPixels: Uint8Array | undefined;
+  let previousPixels: Uint8Array | undefined;
+  let preview = "";
+  for await (const decoded of decoder.frames(stride)) {
+    context.fillStyle = "#000";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(decoded.image, 0, 0, width, height);
+    const pixels = canvasRgb565(context, width, height);
+    firstPixels ??= pixels;
+    const image = encodeRgb565Rle(pixels, width, height);
+    firstFrame ??= image;
+    const duration = Math.max(
+      minimumFrameDurationMs,
+      Math.round(decoded.durationMs) * stride,
     );
-  const decoder = new ImageDecoder({ data: data.slice(0), type: "image/gif" });
-  try {
-    await decoder.tracks.ready;
-    const sourceFrames = decoder.tracks.selectedTrack?.frameCount ?? 0;
-    if (sourceFrames < 1) throw new Error("GIF does not contain an image");
-    const stride = Math.max(1, Math.ceil(sourceFrames / maximumAnimatedFrames));
-    const first = await decoder.decode({
-      frameIndex: 0,
-      completeFramesOnly: true,
-    });
-    const sourceWidth = first.image.displayWidth;
-    const sourceHeight = first.image.displayHeight;
-    const scale = Math.min(
-      1,
-      maximumWidth / sourceWidth,
-      maximumHeight / sourceHeight,
-      scaleLimit,
-    );
-    const width = Math.max(1, Math.round(sourceWidth * scale));
-    const height = Math.max(1, Math.round(sourceHeight * scale));
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext("2d", { alpha: false });
-    if (!context) throw new Error("This browser cannot optimize images");
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    const frames: {
-      durationMs: number;
-      bytes: Uint8Array;
-      dirty: { x: number; y: number; width: number; height: number };
-    }[] = [];
-    let firstFrame: Uint8Array | undefined;
-    let firstPixels: Uint8Array | undefined;
-    let previousPixels: Uint8Array | undefined;
-    let preview = "";
-    for (let index = 0; index < sourceFrames; index += stride) {
-      const decoded = index === 0
-        ? first
-        : await decoder.decode({ frameIndex: index, completeFramesOnly: true });
-      context.fillStyle = "#000";
-      context.fillRect(0, 0, width, height);
-      context.drawImage(decoded.image, 0, 0, width, height);
-      const pixels = canvasRgb565(context, width, height);
-      firstPixels ??= pixels;
-      const image = encodeRgb565Rle(pixels, width, height);
-      firstFrame ??= image;
-      const duration = Math.max(
-        minimumFrameDurationMs,
-        Math.round((decoded.image.duration ?? 100000) / 1000) * stride,
-      );
-      const previous = frames.at(-1);
-      const payload = image.subarray(8);
-      if (
-        previous &&
-        previous.bytes.length === payload.length &&
-        previous.bytes.every((byte, offset) => byte === payload[offset]) &&
-        previous.durationMs + duration <= 60000
-      ) {
-        previous.durationMs += duration;
-      } else {
-        const damage = previousPixels
-          ? animatedDamage(pixels, previousPixels, width, height)
-          : { dirty: { x: 0, y: 0, width, height } };
-        frames.push({
-          durationMs: Math.min(60000, duration),
-          bytes: payload,
-          ...damage,
-        });
-        previousPixels = pixels;
-      }
-      if (!preview) preview = canvas.toDataURL("image/webp", 0.82);
-      decoded.image.close();
+    const previous = frames.at(-1);
+    const payload = image.subarray(8);
+    if (
+      previous &&
+      previous.bytes.length === payload.length &&
+      previous.bytes.every((byte, offset) => byte === payload[offset]) &&
+      previous.durationMs + duration <= 60000
+    ) {
+      previous.durationMs += duration;
+    } else {
+      const damage = previousPixels
+        ? animatedDamage(pixels, previousPixels, width, height)
+        : { dirty: { x: 0, y: 0, width, height } };
+      frames.push({
+        durationMs: Math.min(60000, duration),
+        bytes: payload,
+        ...damage,
+      });
+      previousPixels = pixels;
     }
-    if (frames.length > 1 && firstPixels && previousPixels) {
-      Object.assign(
-        frames[0],
-        animatedDamage(firstPixels, previousPixels, width, height),
-      );
-    }
-    const animated = frames.length > 1;
-    return {
-      width,
-      height,
-      frames,
-      preview,
-      animated,
-      bytes: animated
-        ? encodeAnimatedRgb565Rle(frames, width, height)
-        : firstFrame!,
-    };
-  } finally {
-    decoder.close();
+    if (!preview) preview = canvas.toDataURL("image/webp", 0.82);
   }
+  if (!firstFrame) throw new Error("GIF does not contain an image");
+  if (frames.length > 1 && firstPixels && previousPixels) {
+    Object.assign(
+      frames[0],
+      animatedDamage(firstPixels, previousPixels, width, height),
+    );
+  }
+  const animated = frames.length > 1;
+  return {
+    width,
+    height,
+    frames,
+    preview,
+    animated,
+    bytes: animated
+      ? encodeAnimatedRgb565Rle(frames, width, height)
+      : firstFrame,
+  };
 };
 
 const encodeGif = async (
@@ -333,37 +290,41 @@ const encodeGif = async (
   maximumWidth: number,
   maximumHeight: number,
 ): Promise<EncodedImage> => {
-  const data = await file.arrayBuffer();
-  let scale = 1;
-  for (let attempt = 0; attempt < 6; attempt += 1) {
-    const result = await encodeGifAtScale(
-      data,
-      maximumWidth,
-      maximumHeight,
-      scale,
-    );
-    if (result.bytes.length <= maximumAnimatedBytes) {
-      return {
-        id: hash64(result.bytes),
-        name: file.name,
-        width: result.width,
-        height: result.height,
-        bytes: result.bytes.length,
-        data: bytesToBase64(result.bytes),
-        preview: result.preview,
-        animated: result.animated,
-        frameCount: result.animated ? result.frames.length : 1,
-        durationMs: result.animated
-          ? result.frames.reduce((total, frame) => total + frame.durationMs, 0)
-          : 0,
-      };
+  const decoder = await openGif(file);
+  try {
+    let scale = 1;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const result = await encodeGifAtScale(
+        decoder,
+        maximumWidth,
+        maximumHeight,
+        scale,
+      );
+      if (result.bytes.length <= maximumAnimatedBytes) {
+        return {
+          id: hash64(result.bytes),
+          name: file.name,
+          width: result.width,
+          height: result.height,
+          bytes: result.bytes.length,
+          data: bytesToBase64(result.bytes),
+          preview: result.preview,
+          animated: result.animated,
+          frameCount: result.animated ? result.frames.length : 1,
+          durationMs: result.animated
+            ? result.frames.reduce((total, frame) => total + frame.durationMs, 0)
+            : 0,
+        };
+      }
+      scale *= Math.max(
+        0.5,
+        Math.min(0.82, Math.sqrt(maximumAnimatedBytes / result.bytes.length) * 0.9),
+      );
     }
-    scale *= Math.max(
-      0.5,
-      Math.min(0.82, Math.sqrt(maximumAnimatedBytes / result.bytes.length) * 0.9),
-    );
+    throw new Error("GIF is too complex for this display");
+  } finally {
+    decoder.close?.();
   }
-  throw new Error("GIF is too complex for this display");
 };
 
 export const encodeImage = async (

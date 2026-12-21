@@ -41,6 +41,9 @@ display and converts them to compact RGB565 data before upload. The firmware
 decodes one scanline at a time, so smooth animation does not require holding
 complete frames in precious display memory.
 
+GIF uploads work over HTTP and HTTPS, including browsers without native
+`ImageDecoder` support.
+
 ## Device web panel
 
 Every tab below comes from the device itself. Select any screenshot to open the

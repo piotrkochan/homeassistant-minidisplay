@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- support animated GIF uploads over HTTP and in browsers without ImageDecoder
+  ([#14](https://github.com/piotrkochan/homeassistant-minidisplay/issues/14))
+
 ## v0.3.0
 
 Changes since v0.2.0.

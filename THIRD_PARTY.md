@@ -5,6 +5,7 @@ Our code is MIT licensed. This does not replace dependency licenses.
 | Component | License | Distributed notices |
 | --- | --- | --- |
 | Lit, lit-html, lit-element, reactive-element | BSD-3-Clause | `custom_components/mini_display/frontend/Lit-LICENSE.txt` |
+| gifkit | MIT | `custom_components/mini_display/frontend/Gifkit-LICENSE.txt` |
 | Inter Tight and generated font assets | SIL OFL 1.1 | `firmware/src/fonts/OFL.txt` and `custom_components/mini_display/frontend/InterTight-OFL.txt` |
 | ArduinoJson | MIT | Dependency source archive |
 | TFT_eSPI and bundled Adafruit fonts | MIT / BSD, see individual files | Dependency source archive |
@@ -47,6 +48,6 @@ debugging modifications to LGPL-covered components is not restricted by this
 project.
 
 When redistributing firmware, include the matching source archive and preserve
-its license/copyright files. When distributing the HA integration, retain both
+its license/copyright files. When distributing the HA integration, retain the
 license files in its `frontend` directory. User-uploaded fonts and images are not
 relicensed by this project.
