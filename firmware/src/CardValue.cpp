@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include "DecimalParser.h"
+#include "StatusValue.h"
 #include "TimeFormat.h"
 
 namespace {
@@ -128,6 +129,8 @@ String CardValueResolver::value(JsonObjectConst card) const {
   if (source != nullptr) {
     DashboardValue *sourceValue = values_.find(source, false);
     if (sourceValue == nullptr || !sourceValue->available) return String("--");
+    if (strcmp(type, "status") == 0)
+      return String(statusValueText(card, sourceValue->state));
     const bool numeric = strcmp(type, "number") == 0;
     const String raw = numeric
                            ? transformedNumberText(card, sourceValue->state)

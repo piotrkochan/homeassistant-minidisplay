@@ -107,6 +107,10 @@ test-native:
 		-I firmware/src firmware/tests/number_transform_test.cpp -o .cache/tests/number-transform
 	.cache/tests/number-transform
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
+		-I firmware/src -I firmware/.pio/libdeps/sdpro/ArduinoJson/src \
+		firmware/tests/status_value_test.cpp -o .cache/tests/status-value
+	.cache/tests/status-value
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -g \
 		-I firmware/src firmware/tests/decimal_parser_test.cpp firmware/src/DecimalParser.cpp \
 		-o .cache/tests/decimal-parser
 	.cache/tests/decimal-parser
