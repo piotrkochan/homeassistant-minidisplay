@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- display configured on and off labels on status cards
+  ([#17](https://github.com/piotrkochan/homeassistant-minidisplay/issues/17))
+
 ## v0.3.0
 
 Changes since v0.2.0.
