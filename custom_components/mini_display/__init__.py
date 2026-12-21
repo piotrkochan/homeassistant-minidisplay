@@ -291,7 +291,9 @@ def _new_copy_name(hass: HomeAssistant, source_name: str) -> str:
 async def websocket_list_displays(hass, connection, msg) -> None:
     """Return configured displays for the management panel."""
     displays = []
-    for entry in hass.config_entries.async_entries(DOMAIN):
+    for entry in hass.config_entries.async_entries(
+        DOMAIN, include_ignore=False, include_disabled=False
+    ):
         runtime = hass.data.get(DOMAIN, {}).get(entry.entry_id)
         coordinator = runtime["coordinator"] if runtime else None
         displays.append(
