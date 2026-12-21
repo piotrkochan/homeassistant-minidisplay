@@ -54,7 +54,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.data.setdefault(DOMAIN, {})
     async_register_notification_services(hass)
     panel_path = FRONTEND_DIR / "mini-display-panel.js"
-    if panel_path.exists():
+    if await hass.async_add_executor_job(panel_path.exists):
         await hass.http.async_register_static_paths(
             [StaticPathConfig(FRONTEND_URL, str(panel_path), cache_headers=False)]
         )
@@ -285,6 +285,7 @@ def _new_copy_name(hass: HomeAssistant, source_name: str) -> str:
     return candidate
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command({"type": "mini_display/displays"})
 @websocket_api.async_response
 async def websocket_list_displays(hass, connection, msg) -> None:
@@ -317,6 +318,7 @@ async def websocket_list_displays(hass, connection, msg) -> None:
     connection.send_result(msg["id"], displays)
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {"type": "mini_display/data", vol.Required("config_entry_id"): str}
 )
@@ -334,6 +336,7 @@ async def websocket_get_data(hass, connection, msg) -> None:
         connection.send_error(msg["id"], "display_unavailable", str(error))
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command({"type": "mini_display/weather", vol.Required("card"): dict})
 @websocket_api.async_response
 async def websocket_weather(hass, connection, msg) -> None:
@@ -350,6 +353,7 @@ async def websocket_weather(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"weather": card["weather"], "values": values})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command({"type": "mini_display/scenes"})
 @websocket_api.async_response
 async def websocket_list_scenes(hass, connection, msg) -> None:
@@ -357,6 +361,7 @@ async def websocket_list_scenes(hass, connection, msg) -> None:
     connection.send_result(msg["id"], _scene_catalogue(hass))
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/dashboard/get",
@@ -376,6 +381,7 @@ async def websocket_get_dashboard(hass, connection, msg) -> None:
     connection.send_result(msg["id"], manager.get_dashboard(scene_id))
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/dashboard/set",
@@ -417,6 +423,7 @@ async def websocket_set_dashboard(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/assets",
@@ -438,6 +445,7 @@ async def websocket_list_assets(hass, connection, msg) -> None:
     connection.send_result(msg["id"], assets)
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/asset/upload",
@@ -468,6 +476,7 @@ async def websocket_upload_asset(hass, connection, msg) -> None:
     connection.send_result(msg["id"], asset)
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/asset/delete",
@@ -499,6 +508,7 @@ async def websocket_delete_asset(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"deleted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/scene/create",
@@ -520,6 +530,7 @@ async def websocket_create_scene(hass, connection, msg) -> None:
     )
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {"type": "mini_display/scene/duplicate", "source_scene_id": str}
 )
@@ -553,6 +564,7 @@ async def websocket_duplicate_scene(hass, connection, msg) -> None:
     )
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/scene/rename",
@@ -576,6 +588,7 @@ async def websocket_rename_scene(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {"type": "mini_display/scene/default", "scene_id": str}
 )
@@ -592,6 +605,7 @@ async def websocket_set_default_scene(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {"type": "mini_display/scene/delete", "scene_id": str}
 )
@@ -608,6 +622,7 @@ async def websocket_delete_scene(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/scene/activate",
@@ -632,6 +647,7 @@ async def websocket_activate_scene(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         "type": "mini_display/scene/preview/start",
@@ -672,6 +688,7 @@ async def websocket_start_scene_preview(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True, "timeout": 300})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {"type": "mini_display/scene/preview/stop", "config_entry_id": str}
 )
@@ -686,6 +703,7 @@ async def websocket_stop_scene_preview(hass, connection, msg) -> None:
     connection.send_result(msg["id"], {"accepted": True})
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command(
     {"type": "mini_display/page/show", "config_entry_id": str, "page_id": str}
 )

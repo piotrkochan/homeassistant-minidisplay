@@ -4,6 +4,8 @@
 
 ### Fixes
 
+- restrict all Mini Display WebSocket commands to Home Assistant administrators
+- check for the packaged panel file outside the Home Assistant event loop
 - support animated GIF uploads over HTTP and in browsers without ImageDecoder
   ([#14](https://github.com/piotrkochan/homeassistant-minidisplay/issues/14))
 
