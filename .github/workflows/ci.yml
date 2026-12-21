@@ -84,12 +84,11 @@ jobs:
         run: |
           npm install --prefix .cache/browser --no-package-lock playwright@1.61.1
           .cache/browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Preview drag and resize regression tests
+      - name: Home Assistant editor and device panel browser tests
         env:
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/.cache/browser/node_modules/playwright
         run: |
-          node integration/card/tests/preview-interaction.cjs
-          node integration/card/tests/animated-image.cjs
+          make card-test
           node tests/frontend_notifications.cjs
 
   integration:

@@ -1,18 +1,5 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const Module = require("node:module");
-const path = require("node:path");
-const ts = require("typescript");
-
-const file = path.resolve(__dirname, "../src/free-text.ts");
-const loaded = new Module(file, module);
-loaded._compile(
-  ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS },
-  }).outputText,
-  file,
-);
-const { freeTextFrame, freezeTextFrames } = loaded.exports;
+const { freeTextFrame, freezeTextFrames } = require("../src/free-text.ts");
 const card = { title: "Test", frame: { x: 10, y: 20, width: 50, height: 40 } };
 assert.deepEqual(freeTextFrame(card, "title"), {
   x: 10,

@@ -9,6 +9,11 @@
 - support animated GIF uploads over HTTP and in browsers without ImageDecoder
   ([#14](https://github.com/piotrkochan/homeassistant-minidisplay/issues/14))
 
+### Testing
+
+- run browser tests for Home Assistant scene management, all card types,
+  dashboard editing, visibility, images, preview and save workflows in CI
+
 ## v0.3.0
 
 Changes since v0.2.0.

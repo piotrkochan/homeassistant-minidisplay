@@ -1,5 +1,4 @@
-// Run after make card-build with Playwright available through NODE_PATH.
-const { chromium } = require('playwright');
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const fs = require('node:fs');
 const http = require('node:http');
 const assert = require('node:assert/strict');
@@ -37,8 +36,7 @@ const assert = require('node:assert/strict');
     const value = page.locator('.value').first();
     assert.equal(await value.evaluate(el => getComputedStyle(el).fontSize), '48px');
     assert.equal(await value.locator('.marquee-copy').count(), 2);
-    await page.waitForTimeout(1600);
-    assert.ok(await value.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41 < 0));
+    await page.waitForFunction(el => new DOMMatrix(getComputedStyle(el).transform).m41 < 0, await value.elementHandle());
     await page.locator('mini-display-duration-field input[type=radio][aria-label=Seconds]').check();
     assert.equal(await page.locator('mini-display-duration-field input[type=number]').inputValue(), '0.8');
     await page.evaluate(() => {
