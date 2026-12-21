@@ -1,19 +1,20 @@
 # Changelog
 
-## Unreleased
+## v0.3.1
+
+Changes since v0.3.0.
 
 ### Fixes
 
-- exclude ignored discoveries and disabled displays from the management panel
-- restrict all Mini Display WebSocket commands to Home Assistant administrators
-- check for the packaged panel file outside the Home Assistant event loop
-- support animated GIF uploads over HTTP and in browsers without ImageDecoder
-  ([#14](https://github.com/piotrkochan/homeassistant-minidisplay/issues/14))
+- support animated GIF uploads over HTTP and in browsers without native ImageDecoder, using a bounded decoder fallback ([#14](https://github.com/piotrkochan/homeassistant-minidisplay/issues/14), [#30](https://github.com/piotrkochan/homeassistant-minidisplay/pull/30))
+- prevent ignored discoveries and disabled displays from blocking the management panel and dashboard previews ([#35](https://github.com/piotrkochan/homeassistant-minidisplay/pull/35))
+- address HACS review findings by restricting all Mini Display WebSocket commands to Home Assistant administrators and moving panel file checks outside the event loop ([#34](https://github.com/piotrkochan/homeassistant-minidisplay/pull/34))
 
 ### Testing
 
-- run browser tests for Home Assistant scene management, all card types,
-  dashboard editing, visibility, images, preview and save workflows in CI
+- run browser tests for Home Assistant scene management, all card types, dashboard editing, visibility, images, preview and save workflows in CI ([#33](https://github.com/piotrkochan/homeassistant-minidisplay/pull/33))
+- cover GIF decoder compatibility and WebSocket permissions with regression tests
+- update frontend build dependencies and GitHub Actions used by CI, HACS validation and firmware releases
 
 ## v0.3.0
 
