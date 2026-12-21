@@ -160,7 +160,16 @@ Outputs appear under `firmware/.pio/build/<PROFILE>/`. Run `make build-all` to
 build every profile and copy the packaged binaries into `dist/`.
 
 For HA frontend development: `npm ci --prefix integration/card`, then
-`make card-check card-build`. Native firmware tests: `make test-native`
+`make card-check card-build`. Install Playwright and Chromium once to run the
+Home Assistant editor browser tests locally:
+
+```bash
+npm install --prefix .cache/browser --no-package-lock playwright@1.61.1
+.cache/browser/node_modules/.bin/playwright install chromium
+make card-test
+```
+
+Native firmware tests: `make test-native`
 (requires a C++17 compiler). Memory report: `make elf-report` after building.
 
 </details>

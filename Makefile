@@ -1,10 +1,11 @@
 PIO := $(CURDIR)/.venv/bin/pio
+PLAYWRIGHT_MODULE ?= $(CURDIR)/.cache/browser/node_modules/playwright
 export PLATFORMIO_CORE_DIR := $(CURDIR)/.platformio
 REPOSITORY_VERSION := $(patsubst v%,%,$(shell git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null))
 FIRMWARE_VERSION ?= $(if $(REPOSITORY_VERSION),$(REPOSITORY_VERSION)-dev,0.0.0-dev)
 export MINI_DISPLAY_BUILD_VERSION := $(FIRMWARE_VERSION)
 
-.PHONY: build build-all package profile-build clean check size elf-report bootstrap-build bootstrap-clean card-build card-check schema-sync schema-check web-build web-check test-native
+.PHONY: build build-all package profile-build clean check size elf-report bootstrap-build bootstrap-clean card-build card-check card-test schema-sync schema-check web-build web-check test-native
 
 build: web-build
 	python3 firmware/scripts/index_smooth_fonts.py
@@ -69,6 +70,13 @@ card-build: schema-sync
 
 card-check: schema-check
 	npm --prefix integration/card run check
+
+card-test:
+	node integration/card/tests/free-layout.cjs
+	PLAYWRIGHT_MODULE="$(PLAYWRIGHT_MODULE)" node integration/card/tests/preview-interaction.cjs
+	PLAYWRIGHT_MODULE="$(PLAYWRIGHT_MODULE)" node integration/card/tests/animated-image.cjs
+	PLAYWRIGHT_MODULE="$(PLAYWRIGHT_MODULE)" node tests/frontend_marquee.cjs
+	PLAYWRIGHT_MODULE="$(PLAYWRIGHT_MODULE)" node --test integration/card/tests/editor.cjs
 
 schema-sync:
 	python3 dashboard/sync_schema.py
