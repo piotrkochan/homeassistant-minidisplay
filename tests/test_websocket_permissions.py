@@ -111,6 +111,28 @@ class WebSocketPermissionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(replies[2]["success"])
         client.async_set_page.assert_awaited_once_with("page_1")
 
+    async def test_display_list_excludes_ignored_and_disabled_entries(self):
+        configured = SimpleNamespace(entry_id="display", title="Display")
+        ignored = SimpleNamespace(entry_id="ignored", title="Ignored discovery")
+        disabled = SimpleNamespace(entry_id="disabled", title="Disabled display")
+
+        def entries(domain, include_ignore=True, include_disabled=True):
+            self.assertEqual(domain, module.DOMAIN)
+            return [configured] + ([ignored] if include_ignore else []) + (
+                [disabled] if include_disabled else []
+            )
+
+        self.hass.config_entries.async_entries.side_effect = entries
+        connection, messages = self.connection(is_admin=True)
+        connection.async_handle({"id": 1, "type": "mini_display/displays"})
+        await asyncio.gather(*self.tasks)
+        reply = self.decoded(messages[-1])
+        self.assertTrue(reply["success"])
+        self.assertEqual(
+            [display["config_entry_id"] for display in reply["result"]],
+            ["display"],
+        )
+
     async def test_panel_filesystem_operations_run_in_executor(self):
         calls = self.hass.async_add_executor_job.await_args_list
         self.assertEqual(
